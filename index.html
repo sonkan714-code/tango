@@ -286,8 +286,8 @@ footer a{color:var(--label3)}
   <div class="panel" id="panel"></div>
 </div>
 
-<script src="words.js?v=6"></script>
-<script src="daily.js?v=6"></script>
+<script src="words.js?v=7"></script>
+<script src="daily.js?v=7"></script>
 <script>
 // ===== 2週間ごとの自動追加 =====
 // START の日から EVERY 日ごとに、EXTRA の b=1,2,3… の単語が順番に解禁される。
@@ -431,7 +431,7 @@ function showHome(){
           <div class="bottom"><div class="meter"><i style="width:${s.n ? s.d/s.n*100 : 0}%"></i></div>
           <div class="cnt">${s.d} / ${s.n} 語 · <span lang="ko">${s.d} / ${s.n} 단어</span></div></div></div>${ICON.chev}</button>`; })()}
     <p class="next">${next ? `次の${nn}語は ${fmt(next)} に追加（あと${left}日）<br><span lang="ko">다음 ${nn}단어는 ${fmtK(next)}에 추가 (${left}일 후)</span>` : 'すべての単語が出そろいました · <span lang="ko">모든 단어가 추가되었어요</span>'}</p>
-    <footer>写真：Wikimedia Commons（<a href="credits.html">写真のクレジット · 사진 출처</a>）／ イラスト：<a href="https://www.irasutoya.com/">いらすとや</a></footer>
+    <footer>写真：Wikimedia Commons（<a href="credits.html">写真のクレジット · 사진 출처</a>）／ イラスト：<a href="https://www.irasutoya.com/">いらすとや</a> ほか</footer>
   </div>`;
   app.querySelectorAll('.lcard[data-lv]').forEach(b => b.onclick = () => go('#/' + b.dataset.lv));
   $('goDaily').onclick = () => go('#/daily');
@@ -618,7 +618,7 @@ function renderCard(){
   attachSwipe(card);
   if (c.a) prefetch(['w'+c.n, 'x'+c.n]); if (deck[pos+1] && deck[pos+1].a) prefetch(['w'+deck[pos+1].n]);
 }
-const imgCls = c => c.img && c.img.startsWith('img/p/') ? 'photo' : c.a ? 'ira' : 'ico';
+const imgCls = c => c.img && c.img.startsWith('img/p/') ? 'photo' : 'ira';
 function speakFull(c){ const t = kana(c.y) + '。' + c.ex.map(x => x[0]).join(''); c.a ? play(['w'+c.n, 'x'+c.n], t) : say(t); }
 function flip(){
   const card = $('card'); if (!card) return;
