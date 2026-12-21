@@ -616,14 +616,14 @@ function renderCard(){
   card.addEventListener('click', e => { if (e.target.closest('.speak')) return; flip(); });
   $('speak').onclick = e => { e.stopPropagation(); speakFull(c); };
   attachSwipe(card);
-  if (c.a) prefetch(['w'+c.n, 'x'+c.n]); if (deck[pos+1] && deck[pos+1].a) prefetch(['w'+deck[pos+1].n]);
+  prefetch(['w'+c.n, 'x'+c.n]); if (deck[pos+1]) prefetch(['w'+deck[pos+1].n]);
 }
 const imgCls = c => c.img && c.img.startsWith('img/p/') ? 'photo' : 'ira';
-function speakFull(c){ const t = kana(c.y) + '。' + c.ex.map(x => x[0]).join(''); c.a ? play(['w'+c.n, 'x'+c.n], t) : say(t); }
+function speakFull(c){ play(['x'+c.n], kana(c.y) + '。' + c.ex.map(x => x[0]).join('')); }
 function flip(){
   const card = $('card'); if (!card) return;
   flipped = !flipped; card.classList.toggle('flip', flipped);
-  if (flipped && tts){ const c = deck[pos]; c.a ? play(['w'+c.n], kana(c.y)) : say(kana(c.y)); }
+  if (flipped && tts){ const c = deck[pos]; play(['w'+c.n], kana(c.y)); }
 }
 function answer(ok){
   const c = deck[pos]; if (!c) return;
@@ -698,7 +698,7 @@ function openSheet(){
     <div class="sect">単語の追加スケジュール · <span lang="ko">단어 추가 일정</span></div>
     <div class="group"><div class="sched">${sched.join('')}</div></div>
     <div class="sect"></div>
-    <div class="group"><a class="cell" href="credits.html" style="color:var(--blue);text-decoration:none">写真のクレジット<span lang="ko" style="color:var(--label2);font-size:14px">사진 출처</span></a></div>
+    <div class="group"><a class="cell" href="credits.html" style="color:var(--blue);text-decoration:none">クレジット（写真・音声）<span lang="ko" style="color:var(--label2);font-size:14px">출처</span></a></div>
     <div class="sect"></div>
     <div class="group"><button class="cell danger" id="reset">覚えた記録をリセット · <span lang="ko">기록 초기화</span></button>
       <div class="confirm" id="confirm"><button class="y" id="resetYes">リセット · <span lang="ko">초기화</span></button><button class="n" id="resetNo">やめる · <span lang="ko">취소</span></button></div></div>`;
@@ -708,7 +708,7 @@ function openSheet(){
   bindSeg('modeSeg', v => { mode = v; store.set('mode', v); if (inStudy && view === 'card') renderCard(); });
   bindSeg('rateSeg', v => { rate = +v; store.set('rate', rate); });
   $('ttsSw').onchange = e => { tts = e.target.checked ? 1 : 0; store.set('tts', tts); };
-  $('testVoice').onclick = () => say('おはようございます。きょうも がんばりましょう。');
+  $('testVoice').onclick = () => play(['test'], 'おはようございます。きょうも がんばりましょう。');
   if (inStudy){
     bindSeg('stSeg', v => { onlyTodo = v === 'todo'; stF = v === 'todo' ? 'all' : v; store.set('onlyTodo', onlyTodo); store.set('stF2', stF); makeDeck(false); view === 'card' ? renderCard() : renderList(); updateBar(); });
     $('theme2').onchange = e => { themeF = e.target.value; store.set('themeF', themeF); makeDeck(false); view === 'card' ? renderCard() : renderList(); updateBar(); };
@@ -744,19 +744,33 @@ function ttsNote(msg){
   setTimeout(() => d.remove(), 7000);
 }
 const AUD = {}, player = new Audio(); player.preload = 'auto';
+player.setAttribute('playsinline', ''); player.setAttribute('webkit-playsinline', '');
+try{ player.preservesPitch = true; player.mozPreservesPitch = true; player.webkitPreservesPitch = true; }catch(e){}
+const applyRate = () => { try{ player.defaultPlaybackRate = rate; player.playbackRate = rate; }catch(e){} };
+player.addEventListener('loadedmetadata', applyRate); player.addEventListener('playing', applyRate);
 let queue = [], fbText = '';
 function clipUrl(n){ return AUD[n] || ('audio/' + n + '.mp3'); }
-function prefetch(names){
-  for (const n of names){
-    if (n in AUD) continue; AUD[n] = null;
-    fetch('audio/' + n + '.mp3').then(r => r.ok ? r.blob() : Promise.reject()).then(b => { AUD[n] = URL.createObjectURL(b); }).catch(() => { delete AUD[n]; });
-  }
+let APK = null; const APL = {};
+const apkReady = fetch('audio/pack/i.json').then(r => r.ok ? r.json() : null).then(j => { APK = j; }).catch(() => {});
+function b64url(str){ const bin = atob(str), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return URL.createObjectURL(new Blob([u], {type: 'audio/mpeg'})); }
+function loadPack(p){ return APL[p] || (APL[p] = fetch('audio/pack/' + p).then(r => r.json())); }
+function ensureClip(n){
+  if (AUD[n]) return Promise.resolve(AUD[n]);
+  return apkReady.then(() => {
+    const p = APK && APK[n];
+    if (p) return loadPack(p).then(j => { if (j[n] && !AUD[n]) AUD[n] = b64url(j[n]); return AUD[n]; });
+    return fetch('audio/' + n + '.mp3').then(r => r.ok ? r.blob() : Promise.reject()).then(b => { AUD[n] = URL.createObjectURL(b); return AUD[n]; });
+  }).catch(() => null);
 }
+function prefetch(names){ for (const n of names) ensureClip(n); }
 function fallback(){ const t = fbText; fbText = ''; queue = []; if (t) say(t); }
+let curClip = '', retried = false;
 function startClip(n){
   try{
+    if (curClip !== n){ curClip = n; retried = false; }
+    player.pause();
     player.src = clipUrl(n);
-    player.defaultPlaybackRate = player.playbackRate = rate;
+    applyRate();
     const p = player.play();
     if (p && p.catch) p.catch(err => {
       if (err && err.name === 'AbortError') return;
@@ -765,12 +779,16 @@ function startClip(n){
     });
   }catch(e){ fallback(); }
 }
-player.addEventListener('ended', () => { if (queue.length) startClip(queue.shift()); });
-player.addEventListener('error', () => { if (player.getAttribute('src')) fallback(); });
+player.addEventListener('ended', () => { if (queue.length){ const n = queue.shift(); ensureClip(n).then(() => startClip(n)); } });
+player.addEventListener('error', () => {
+  if (!player.getAttribute('src')) return;
+  if (!retried && curClip){ retried = true; delete AUD[curClip]; startClip(curClip); return; }
+  fallback();
+});
 function play(names, text){
   try{ if ('speechSynthesis' in window && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel(); }catch(e){}
   queue = names.slice(1); fbText = text;
-  startClip(names[0]);
+  if (AUD[names[0]]) startClip(names[0]); else ensureClip(names[0]).then(() => startClip(names[0]));
 }
 function say(text){
   try{
