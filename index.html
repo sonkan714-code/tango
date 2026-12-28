@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>単語カード · 일본어 단어 카드</title>
-<meta name="description" content="韓国語話者のための日本語単語カード（N3〜N2）。2週間ごとに新しい単語が追加されます。한국어 화자를 위한 일본어 단어 카드.">
+<meta name="description" content="韓国語話者のための日本語単語カード（N3〜N2）。毎週火曜日に新しい単語が追加されます。한국어 화자를 위한 일본어 단어 카드.">
 <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -286,14 +286,12 @@ footer a{color:var(--label3)}
   <div class="panel" id="panel"></div>
 </div>
 
-<script src="words.js?v=8"></script>
+<script src="words.js?v=9"></script>
 <script src="daily.js?v=7"></script>
 <script>
-// ===== 2週間ごとの自動追加 =====
-// START の日から EVERY 日ごとに、EXTRA の b=1,2,3… の単語が順番に解禁される。
-const START = '2026-11-24', EVERY = 14;
-// EARLY に書いた回だけは、その日に公開する（b: '年-月-日'）。
-const EARLY = {13: '2026-12-29'};
+// ===== 毎週火曜日の自動追加 =====
+// EXTRA の b=1,2,3… の単語が順番に解禁される。第1回は START の日、第2回からは START + b週（毎週火曜）。
+const START = '2026-12-08', EVERY = 7;
 function dayOf(s){ const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); }
 function today(){
   const q = new URLSearchParams(location.search).get('date'); // テスト用: ?date=2027-01-05
@@ -301,13 +299,9 @@ function today(){
   const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
 const startD = dayOf(START);
-// 公開日の早い順に b を 1,2,3… と振り直す（画面の「第○回」もこの順番）。
-const DATES = [...new Set(EXTRA.map(c => c.b))].map(b => [b, EARLY[b] ? dayOf(EARLY[b]) : new Date(startD.getFullYear(), startD.getMonth(), startD.getDate() + b * EVERY)]).sort((x, y) => x[1] - y[1]);
-const RANK = Object.fromEntries(DATES.map(([b], i) => [b, i + 1]));
-EXTRA.forEach(c => { c.b = RANK[c.b]; });
-const MAXB = DATES.length;
-const releaseDate = b => DATES[b - 1][1];
-const released = DATES.filter(([, d]) => d <= today()).length;
+const releaseDate = b => new Date(startD.getFullYear(), startD.getMonth(), startD.getDate() + (b > 1 ? b * EVERY : 0));
+const MAXB = Math.max(0, ...EXTRA.map(c => c.b));
+let released = 0; while (released < MAXB && releaseDate(released + 1) <= today()) released++;
 const fmt = d => `${d.getMonth()+1}月${d.getDate()}日`;
 const fmtK = d => `${d.getMonth()+1}월 ${d.getDate()}일`;
 const CARDS = BASE.concat(EXTRA.filter(c => c.b <= released));
