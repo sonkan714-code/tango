@@ -291,14 +291,14 @@ footer a{color:var(--label3)}
 <script>
 // ===== 2週間ごとの自動追加 =====
 // START の日から EVERY 日ごとに、EXTRA の b=1,2,3… の単語が順番に解禁される。
-const START = '2026-11-24', EVERY = 14, HOUR = 7; // HOUR＝公開日の何時に出すか（朝7時）
+const START = '2026-11-24', EVERY = 14;
 // EARLY に書いた回だけは、その日に公開する（b: '年-月-日'）。
 const EARLY = {13: '2026-12-29'};
 function dayOf(s){ const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); }
-function today(hour = HOUR){ // hour 時より前は、まだ前の日として数える
+function today(){
   const q = new URLSearchParams(location.search).get('date'); // テスト用: ?date=2027-01-05
   if (q && /^\d{4}-\d{2}-\d{2}$/.test(q)) return dayOf(q);
-  const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getHours() < hour ? 1 : 0));
+  const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
 const startD = dayOf(START);
 // 公開日の早い順に b を 1,2,3… と振り直す（画面の「第○回」もこの順番）。
@@ -403,7 +403,7 @@ function showHome(){
   const lastParts = last.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
   const lastLabel = lastParts.length === 2 && ((lastParts[0] === 'daily' && (lastParts[1] === 'all' || dcat(lastParts[1]))) || (lvName(lastParts[0]) && posName(lastParts[1]))) ? routeLabel(lastParts[0], lastParts[1]).title : '';
   const next = released < MAXB ? releaseDate(released + 1) : null;
-  const left = next ? Math.round((next - today(0)) / 86400000) : 0;
+  const left = next ? Math.round((next - today()) / 86400000) : 0;
   const nn = next ? EXTRA.filter(c => c.b === released + 1).length : 0;
   const fresh = released > seenB ? EXTRA.filter(c => c.b > seenB && c.b <= released).length : 0;
   app.innerHTML = `<div class="screen">
@@ -435,7 +435,7 @@ function showHome(){
           <div class="emojis">${DAILY_CATS.map(c => `<img src="${c.img}" alt="">`).join('')}</div>
           <div class="bottom"><div class="meter"><i style="width:${s.n ? s.d/s.n*100 : 0}%"></i></div>
           <div class="cnt">${s.d} / ${s.n} 語 · <span lang="ko">${s.d} / ${s.n} 단어</span></div></div></div>${ICON.chev}</button>`; })()}
-    <p class="next">${next ? `次の${nn}語は ${fmt(next)} 朝${HOUR}時に追加（${left ? `あと${left}日` : '今日'}）<br><span lang="ko">다음 ${nn}단어는 ${fmtK(next)} 아침 ${HOUR}시에 추가 (${left ? `${left}일 후` : '오늘'})</span>` : 'すべての単語が出そろいました · <span lang="ko">모든 단어가 추가되었어요</span>'}</p>
+    <p class="next">${next ? `次の${nn}語は ${fmt(next)} に追加（あと${left}日）<br><span lang="ko">다음 ${nn}단어는 ${fmtK(next)}에 추가 (${left}일 후)</span>` : 'すべての単語が出そろいました · <span lang="ko">모든 단어가 추가되었어요</span>'}</p>
     <footer>写真：Wikimedia Commons（<a href="credits.html">写真のクレジット · 사진 출처</a>）／ イラスト：<a href="https://www.irasutoya.com/">いらすとや</a> ほか</footer>
   </div>`;
   app.querySelectorAll('.lcard[data-lv]').forEach(b => b.onclick = () => go('#/' + b.dataset.lv));
