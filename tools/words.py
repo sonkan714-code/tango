@@ -127,7 +127,7 @@ def cmd_build(f):
     P = R + 'audio/pack/'; I = json.load(open(P + 'i.json')); m = max(int(x[1:-5]) for x in os.listdir(P) if re.fullmatch(r'a\d+\.json', x)) + 1
     json.dump(au, open(f'{P}a{m}.json', 'w'), separators=(',', ':')); I.update({k: f'a{m}.json' for k in au}); json.dump(I, open(P + 'i.json', 'w'), separators=(',', ':'))
     s = open(R + 'words.js').read(); z = s.rindex('\n];'); open(R + 'words.js', 'w').write(s[:z] + ',\n' + ',\n'.join(json.dumps(c, ensure_ascii=False) for c in cards) + s[z:])
-    t = open(R + 'index.html').read(); t = re.sub(r'words\.js\?v=(\d+)', lambda x: f'words.js?v={int(x[1]) + 1}', t); open(R + 'index.html', 'w').write(t)
+    t = open(R + 'index.html').read(); t = re.sub(r'(words\.js|i\.json)\?v=(\d+)', lambda x: f'{x[1]}?v={int(x[2]) + 1}', t); open(R + 'index.html', 'w').write(t)
     S.save(W + 'sheet.png'); print(f'第{b}回（{date_of(b)} 公開、{n0}〜{n0 + 19}）を組み込んだ。一覧: {W}sheet.png')
 
 def cmd_test():

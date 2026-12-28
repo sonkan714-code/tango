@@ -750,12 +750,18 @@ player.addEventListener('loadedmetadata', applyRate); player.addEventListener('p
 let queue = [], fbText = '';
 function clipUrl(n){ return AUD[n] || ('audio/' + n + '.mp3'); }
 let APK = null; const APL = {};
-const apkReady = fetch('audio/pack/i.json').then(r => r.ok ? r.json() : null).then(j => { APK = j; }).catch(() => {});
+// 目次（i.json）の ?v= は音声を足すたびに上げる。端末に残った古い目次を使わせないため。
+const getApk = opt => fetch('audio/pack/i.json?v=11', opt).then(r => r.ok ? r.json() : null).then(j => { if (j) APK = j; }).catch(() => {});
+let apkReady = getApk(), apkRetry = 0;
 function b64url(str){ const bin = atob(str), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return URL.createObjectURL(new Blob([u], {type: 'audio/mpeg'})); }
-function loadPack(p){ return APL[p] || (APL[p] = fetch('audio/pack/' + p).then(r => r.json())); }
+function loadPack(p){ return APL[p] || (APL[p] = fetch('audio/pack/' + p).then(r => r.ok ? r.json() : Promise.reject()).catch(e => { delete APL[p]; throw e; })); }
 function ensureClip(n){
   if (AUD[n]) return Promise.resolve(AUD[n]);
   return apkReady.then(() => {
+    // 目次にない＝読み込みに失敗したか古い。少し間をあけて取り直す
+    if (APK && APK[n] || Date.now() - apkRetry < 5000) return apkReady;
+    apkRetry = Date.now(); return apkReady = getApk({cache: 'reload'});
+  }).then(() => {
     const p = APK && APK[n];
     if (p) return loadPack(p).then(j => { if (j[n] && !AUD[n]) AUD[n] = b64url(j[n]); return AUD[n]; });
     return fetch('audio/' + n + '.mp3').then(r => r.ok ? r.blob() : Promise.reject()).then(b => { AUD[n] = URL.createObjectURL(b); return AUD[n]; });
