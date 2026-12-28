@@ -286,13 +286,14 @@ footer a{color:var(--label3)}
   <div class="panel" id="panel"></div>
 </div>
 
-<script src="words.js?v=7"></script>
+<script src="words.js?v=8"></script>
 <script src="daily.js?v=7"></script>
 <script>
 // ===== 2週間ごとの自動追加 =====
 // START の日から EVERY 日ごとに、EXTRA の b=1,2,3… の単語が順番に解禁される。
 const START = '2026-11-24', EVERY = 14;
-const MAXB = Math.max(0, ...EXTRA.map(c => c.b));
+// EARLY に書いた回だけは、その日に公開する（b: '年-月-日'）。
+const EARLY = {13: '2026-12-29'};
 function dayOf(s){ const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); }
 function today(){
   const q = new URLSearchParams(location.search).get('date'); // テスト用: ?date=2027-01-05
@@ -300,9 +301,13 @@ function today(){
   const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
 const startD = dayOf(START);
-const daysSince = Math.round((today() - startD) / 86400000);
-const released = Math.max(0, Math.min(MAXB, Math.floor(daysSince / EVERY)));
-const releaseDate = b => new Date(startD.getFullYear(), startD.getMonth(), startD.getDate() + b * EVERY);
+// 公開日の早い順に b を 1,2,3… と振り直す（画面の「第○回」もこの順番）。
+const DATES = [...new Set(EXTRA.map(c => c.b))].map(b => [b, EARLY[b] ? dayOf(EARLY[b]) : new Date(startD.getFullYear(), startD.getMonth(), startD.getDate() + b * EVERY)]).sort((x, y) => x[1] - y[1]);
+const RANK = Object.fromEntries(DATES.map(([b], i) => [b, i + 1]));
+EXTRA.forEach(c => { c.b = RANK[c.b]; });
+const MAXB = DATES.length;
+const releaseDate = b => DATES[b - 1][1];
+const released = DATES.filter(([, d]) => d <= today()).length;
 const fmt = d => `${d.getMonth()+1}月${d.getDate()}日`;
 const fmtK = d => `${d.getMonth()+1}월 ${d.getDate()}일`;
 const CARDS = BASE.concat(EXTRA.filter(c => c.b <= released));
