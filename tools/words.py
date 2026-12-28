@@ -75,6 +75,11 @@ def query(t, accent=None):
     j = json.loads(post('/audio_query?speaker=30&text=' + urllib.parse.quote(t)))
     if accent: j['accent_phrases'] = json.loads(post('/accent_phrases?speaker=30&is_kana=true&text=' + urllib.parse.quote(accent))); j['kana'] = accent
     return j
+def sent(w, t):
+    """例文の音声データ。w['fix'] の [間違い, 正しい] で読みとアクセントを直す"""
+    j = query(t); k = j['kana']
+    for a, b in w.get('fix', []): k = k.replace(a, b)
+    return j if k == j['kana'] else query(t, k)
 def pcm(j):
     w = wave.open(io.BytesIO(post('/synthesis?speaker=30', json.dumps(j).encode()))); return w.readframes(w.getnframes())
 def mp3(raw):
@@ -99,7 +104,7 @@ def check(ws, d):
 def cmd_readings(f):
     """音声の読みとアクセントを文字で出す（合成はしない）"""
     ws = json.load(open(f)); check(ws, load())
-    for w in ws: print(w['k'], '|', query(kata(w['y']), w.get('accent'))['kana'], '|', ' / '.join(query(e[0])['kana'] for e in w['ex']))
+    for w in ws: print(w['k'], '|', query(kata(w['y']), w.get('accent'))['kana'], '|', ' / '.join(sent(w, e[0])['kana'] for e in w['ex']))
 
 def cmd_build(f):
     """画像・音声・単語データをサイトに組み込む"""
@@ -114,7 +119,7 @@ def cmd_build(f):
         k = min(740 / im.width, 560 / im.height); im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
         o = Image.new('RGB', (800, 600), 'white'); o.paste(im, ((800 - im.width) // 2, (600 - im.height) // 2), im); ims[n] = o
         S.paste(o.resize((320, 240)), (i % 5 * 330, i // 5 * 280)); dr.text((i % 5 * 330 + 10, i // 5 * 280 + 245), f"{n} {w['k']}", fill='red', font=F)
-        a = pcm(query(kata(w['y']), w.get('accent'))); e = [pcm(query(t[0])) for t in w['ex']]
+        a = pcm(query(kata(w['y']), w.get('accent'))); e = [pcm(sent(w, t[0])) for t in w['ex']]
         au[f'w{n}'] = base64.b64encode(mp3(a)).decode(); au[f'x{n}'] = base64.b64encode(mp3(a + gap(.5) + e[0] + gap(.45) + e[1])).decode()
         cards.append({'b': b, **{t: w[t] for t in ('k', 'y', 'lv', 'pos', 'th', 'ko')}, 'masu': w.get('masu', ''), 'ex': w['ex'], 'pt': w['pt'], 'n': n, 'img': f'img/u/{n}.jpg'})
     # ここまで全部できてから、サイトのファイルを書き換える
