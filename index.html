@@ -286,7 +286,7 @@ footer a{color:var(--label3)}
   <div class="panel" id="panel"></div>
 </div>
 
-<script src="words.js?v=16"></script>
+<script src="words.js?v=17"></script>
 <script src="daily.js?v=7"></script>
 <script>
 // ===== 毎週火曜日の自動追加 =====
@@ -751,7 +751,7 @@ let queue = [], fbText = '';
 function clipUrl(n){ return AUD[n] || ('audio/' + n + '.mp3'); }
 let APK = null; const APL = {};
 // 目次（i.json）の ?v= は音声を足すたびに上げる。端末に残った古い目次を使わせないため。
-const getApk = opt => fetch('audio/pack/i.json?v=16', opt).then(r => r.ok ? r.json() : null).then(j => { if (j) APK = j; }).catch(() => {});
+const getApk = opt => fetch('audio/pack/i.json?v=17', opt).then(r => r.ok ? r.json() : null).then(j => { if (j) APK = j; }).catch(() => {});
 let apkReady = getApk(), apkRetry = 0;
 function b64url(str){ const bin = atob(str), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return URL.createObjectURL(new Blob([u], {type: 'audio/mpeg'})); }
 function loadPack(p){ return APL[p] || (APL[p] = fetch('audio/pack/' + p).then(r => r.ok ? r.json() : Promise.reject()).catch(e => { delete APL[p]; throw e; })); }
